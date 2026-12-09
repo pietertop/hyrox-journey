@@ -75,7 +75,7 @@ body.portrait #rot{display:block}
 <div id="ov" hidden><div id="card"></div></div>
 <script>
 'use strict';
-const TH={"name": "OLYMPIA", "sub": "the Marble Road · week one", "tag": "a Hyrox journey among the old temples", "mote": "dust", "moteC": "255,220,170", "fgTop": 0, "id": "olympia", "key": "hyrox-trial-v1", "days": [{"d": "Tue", "n": "Garage Theory", "w": "Garage Theory class.", "xp": 150, "cr": 600}, {"d": "Wed", "n": "Run", "w": "Go for a run. Any distance, your pace.", "xp": 100, "cr": 400}, {"d": "Thu", "n": "Yoga", "w": "A yoga session. Stretch it all out.", "xp": 100, "cr": 400}, {"d": "Fri", "n": "Garage Theory", "w": "Garage Theory class.", "xp": 150, "cr": 600}, {"d": "Sat", "n": "Run", "w": "Go for a run. Any distance, your pace.", "xp": 100, "cr": 400}, {"d": "Sun", "rest": 1, "n": "Rest", "w": "Rest day. Sit by the fire."}, {"d": "Mon", "n": "Yoga", "w": "A yoga session to start the week.", "xp": 100, "cr": 400}], "trialStart": [2026, 11, 8], "trial": "Trial week · Dec 8–14", "spotify": [{"n": "Sweet Home", "a": "Don Toliver", "id": "5xEDRg4tI8ixoAvbrupsEg"}]};
+const TH={"name": "OLYMPIA", "sub": "the Marble Road · week one", "tag": "a Hyrox journey among the old temples", "mote": "dust", "moteC": "255,220,170", "fgTop": 0, "id": "olympia", "key": "hyrox-trial-v1", "days": [{"d": "Tue", "n": "Garage Theory", "w": "Garage Theory class.", "xp": 150, "cr": 600}, {"d": "Wed", "n": "Run", "w": "Go for a run. Any distance, your pace.", "xp": 100, "cr": 400}, {"d": "Thu", "n": "Yoga", "w": "A yoga session. Stretch it all out.", "xp": 100, "cr": 400}, {"d": "Fri", "n": "Garage Theory", "w": "Garage Theory class.", "xp": 150, "cr": 600}, {"d": "Sat", "n": "Run", "w": "Go for a run. Any distance, your pace.", "xp": 100, "cr": 400}, {"d": "Sun", "rest": 1, "n": "Rest", "w": "Rest day. Sit by the fire."}, {"d": "Mon", "n": "Yoga", "w": "A yoga session to start the week.", "xp": 100, "cr": 400}], "trialStart": [2026, 11, 8], "trial": "Trial week · Dec 8–14", "spotify": [{"n": "Sweet Home", "a": "Don Toliver", "id": "5xEDRg4tI8ixoAvbrupsEg"}], "gift": {"id": "g1", "cr": 10000}};
 // =====================================================================
 //  EMBERDEEP — a 2D hand-drawn take on the Hyrox Journey game.
 //  Original hero (Wick), original world (Emberdeep, the old lantern mines).
@@ -239,6 +239,7 @@ const MET={gold:'#e9b949',silver:'#d6dce6',bronze:'#c27d4c',teal:'#4fb3ad'};
 const JW=window.JOURNEY||null;const KEY=TH.key||('hyrox2d-'+TH.id+'-v1');const WORLD=TH.world||'';
 function fresh(){return{e2:{},e3:{},egg:{lit:[0,0,0,0,0],open:0,wall:0,fake:0,real:0},ywood:3,bar:{sc:'yard',x:1740,n:0,f:-1},wood:6,pet:null,look:null,lookNew:1,xp:0,cr:150,roadDay:'',roadEmb:0,owned:['hood0','cloak0','hands0','boots0','wpn0','shield0','ranged0','ranged1','charm0'],eq:{hood:'hood0',cloak:'cloak0',hands:'hands0',boots:'boots0',wpn:'wpn0',shield:'shield0',ranged:'ranged1',charm:'charm0'},x:{},boss:{},done:{},day:0,fireEnd:Date.now()+1200000,rec:0,music:false,tro:{},kills:0,picked:0,logs:0,seen:0}}
 let S;try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=fresh()}
+if(TH.gift){S.gifts=S.gifts||{};if(!S.gifts[TH.gift.id]){S.gifts[TH.gift.id]=1;S.cr+=TH.gift.cr;S.giftNote=TH.gift.cr;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}
 if(TH.trialStart){const n=new Date(),a=TH.trialStart,dd=Math.round((Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())-Date.UTC(a[0],a[1],a[2]))/864e5),tk=n.toDateString();if(S.autoDay!==tk){S.autoDay=tk;S.day=Math.max(0,Math.min(DAYS.length-1,dd))}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const LOOK={h:[['s','Small',1.08],['m','Medium',1.22],['l','Tall',1.36]],tip:[['point','Pointed'],['round','Round'],['flop','Floppy'],['tall','Tall tip']],
@@ -761,7 +762,7 @@ $('bHelp').onclick=help;
 function dayBtn(){$('bDay').textContent=DAYS[S.day].d+(S.done[S.day]?' ✓':'')}
 $('bDay').onclick=()=>{S.day=(S.day+1)%7;save();dayBtn();toast(DAYS[S.day].d+' · '+DAYS[S.day].n,1400)};dayBtn();musBtn();
 
-function anyKey(){if(state==='title'){state='play';audio();if(S.music)startMusic();S.seen=1;save();if(S.lookNew)setTimeout(creator,250)}else audio()}
+function anyKey(){if(state==='title'){state='play';if(S.giftNote){setTimeout(()=>toast('A gift: +'+S.giftNote+' embers to try out Tamsin’s wares',3600),900);delete S.giftNote}audio();if(S.music)startMusic();S.seen=1;save();if(S.lookNew)setTimeout(creator,250)}else audio()}
 
 // ---------- particles
 function burst(x,y,n,c,sp){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=sp*(.3+Math.random()*.7);PART.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,l:.5+Math.random()*.6,t:0,c,s:1.5+Math.random()*2.5})}}
