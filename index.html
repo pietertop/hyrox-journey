@@ -273,6 +273,12 @@ if(S.wood==null)S.wood=6;if(!S.e2)S.e2={};if(!S.e3)S.e3={};if(!S.egg)S.egg={lit:
 delete S.eq.scarf;S.owned=S.owned.filter(k=>ITEMS[k]);if(!S.eq.shield)S.eq.shield='shield0';if(!S.owned.includes('shield0'))S.owned.push('shield0');S.x=S.x||{};
 if(!S.cls){S.lookNew=1}
 if(!S.eq.ranged){S.eq.ranged='ranged1';S.owned.push('ranged0','ranged1')}
+// world gear stays in its own world: it goes back to that world's wardrobe, and comes back on when you return
+S.base=S.base||{};S.wgear=S.wgear||{};
+function wearW(k){const v=ITEMS[k],sl=v.s,prev=ITEMS[S.eq[sl]];if(v.w&&prev&&!prev.w)S.base[sl]=S.eq[sl];if(!v.w)delete S.base[sl];S.eq[sl]=k;if(WORLD){S.wgear[WORLD]=S.wgear[WORLD]||{};if(v.w===WORLD)S.wgear[WORLD][sl]=k;else delete S.wgear[WORLD][sl]}}
+if(WORLD){const back=[];Object.keys(S.eq).forEach(sl=>{const v=ITEMS[S.eq[sl]];if(v&&v.w&&v.w!==WORLD){S.wgear[v.w]=S.wgear[v.w]||{};S.wgear[v.w][sl]=S.eq[sl];const b=S.base[sl];S.eq[sl]=b&&S.owned.includes(b)&&!ITEMS[b].w?b:sl+'0';back.push(v.n)}});
+ const mine=S.wgear[WORLD]||{};Object.entries(mine).forEach(([sl,k])=>{const cur=ITEMS[S.eq[sl]];if(S.owned.includes(k)&&cur&&!cur.w){S.base[sl]=S.eq[sl];S.eq[sl]=k}});
+ if(back.length)setTimeout(()=>toast('Gear from the last world stays there:\n'+back.join(', ')+' went back in its wardrobe.',3600),1800)}
 const it=s=>ITEMS[S.eq[s]];
 function stats(){const b=it('boots'),w=it('wpn'),h=it('hands'),c=it('charm');return{spd:250*(b.spd?1.25:1)*(TUBA()?1.6:1),jumps:(c.dj||b.dj)?2:1,r:w.r,dm:w.dm+(h.dmg||0),cd:w.cd*(h.fast?.78:1),mag:c.mag?170:(w.hook?95:46),stand:!!b.stand,hp:4+(it('shield').hp||0)+(it('hood').hp||0)+(it('hood').hpS&&S.cls==='Samurai'?1:0)+(it('cloak').hp||0)+(c.hp||0)}}
 function TUBA(){try{return P.tuba>0}catch(e){return false}}
@@ -810,18 +816,18 @@ let sideCam=0;
 function toast(t,ms){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),ms||2200)}
 function award(id){if(S.tro[id])return;S.tro[id]=1;save();const T=TRO.find(t=>t.id===id);setTimeout(()=>{toast('Trophy won\n'+T.n,3200);sfx('reward')},900)}
 function wardrobe(tab){tab=tab||wardrobe.tab||'hood';wardrobe.tab=tab;sideCam=1;
- const list=Object.entries(ITEMS).filter(([k,v])=>v.s===tab&&S.owned.includes(k)&&(!v.cls||v.cls===(S.cls||'Wanderer')));
+ const list=Object.entries(ITEMS).filter(([k,v])=>v.s===tab&&S.owned.includes(k)&&(!v.w||!WORLD||v.w===WORLD)&&(!v.cls||v.cls===(S.cls||'Wanderer')));
  card('<h3>Wardrobe</h3><p class="small">'+S.cr+' embers to spend · '+'your gear. New gear comes from Tamsin the merchant in the yard.</p><div class="tabs">'+SLOTS.map(([s,n])=>'<button class="tab'+(s===tab?' on':'')+'" data-t="'+s+'">'+n+'</button>').join('')+'</div>'+
  list.map(([k,v])=>{const own=S.owned.includes(k),on=S.eq[tab]===k;return'<button class="it'+(on?' on':'')+'" data-k="'+k+'"><span class="pr">'+(on?'Wearing':own?'Owned':v.p+' embers')+'</span>'+v.n+'<small>'+(v.d||' ')+'</small></button>'}).join('')+'<button class="btn" id="cl">Done</button>',true);
  document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>wardrobe(b.dataset.t));
- document.querySelectorAll('.it').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=ITEMS[k];if(!S.owned.includes(k)){if(S.cr<v.p){toast('Not enough embers yet');return}S.cr-=v.p;S.owned.push(k);sfx('reward')}S.eq[v.s]=k;ST=stats();P.hp=Math.min(P.hp,ST.hp);if(cur==='den')P.hp=ST.hp;
+ document.querySelectorAll('.it').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=ITEMS[k];if(!S.owned.includes(k)){if(S.cr<v.p){toast('Not enough embers yet');return}S.cr-=v.p;S.owned.push(k);sfx('reward')}wearW(k);ST=stats();P.hp=Math.min(P.hp,ST.hp);if(cur==='den')P.hp=ST.hp;
   if(SLOTS.every(([s])=>ITEMS[S.eq[s]].p>0))award('fit');save();wardrobe(tab)})}
 function records(){card('<h3>Gramophone</h3><p class="small">Tunes made in your browser. The record keeps playing on the road.</p>'+REC.map((r,i)=>'<button class="it'+(S.music&&S.rec===i?' on':'')+'" data-i="'+i+'"><span class="pr">'+(S.music&&S.rec===i?'Playing':'Play')+'</span>'+r.n+'<small>'+r.d+'</small></button>').join('')+((TH.spotify||[]).length?'<h4>Pinned from your Spotify</h4>'+TH.spotify.map((t,i)=>'<button class="it'+(SPOT===i?' on':'')+'" data-sp="'+i+'"><span class="pr">'+(SPOT===i?'On the turntable':'Play')+'</span>'+t.n+'<small>'+t.a+'</small></button>').join('')+(SPOT>=0?'<iframe src="https://open.spotify.com/embed/track/'+TH.spotify[SPOT].id+'?theme=0" width="100%" height="152" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen" style="border-radius:12px;margin:8px 0"></iframe><a class="btn" href="https://open.spotify.com/track/'+TH.spotify[SPOT].id+'" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">Open in Spotify (full song)</a>':''):'')+'<button class="btn" id="bStop">Lift the needle</button><button class="btn" id="cl">Close</button>');
  document.querySelectorAll('.it[data-i]').forEach(b=>b.onclick=()=>{SPOT=-1;startMusic(+b.dataset.i);records()});document.querySelectorAll('.it[data-sp]').forEach(b=>b.onclick=()=>{if(S.music)stopMusic();SPOT=+b.dataset.sp;records()});$('bStop').onclick=()=>{SPOT=-1;stopMusic();records()};const fr=document.querySelector('iframe[src*="spotify"]');if(fr)setTimeout(()=>fr.scrollIntoView({block:'center',behavior:'smooth'}),60)}
 let SPOT=-1;
 function trophyCard(i){const t=TRO[i],g=S.tro[t.id];card('<h3>'+(g?t.n:'Locked trophy')+'</h3><p>'+t.d+'</p><p class="small">'+(g?'Won. It glows on its plinth.':'Not won yet. The plinth waits.')+'</p><button class="btn" id="cl">Close</button>')}
 function trophies(){const got=TRO.filter(t=>S.tro[t.id]).length;card('<h3>Trophies</h3><p class="small">'+got+' of '+TRO.length+' won</p><ul class="tl">'+TRO.map(t=>'<li class="'+(S.tro[t.id]?'got':'')+'"><b>'+(S.tro[t.id]?'★ ':'☆ ')+t.n+'</b><span>'+t.d+'</span></li>').join('')+'</ul><button class="btn" id="cl">Close</button>')}
-function weekBoard(){card('<h3>'+(TH.trial?TH.trial:JW&&JW.week?'Week '+JW.week+' of 20 · '+JW.label:'Week one')+'</h3><p class="small">'+(TH.trial?'A simple test week. Today is picked by the date; tap a day to switch.':JW?'Sample week until the real plan is in. Pick a day to make it “today”.':'Sample week. Pick a day to make it “today”. Training starts Jan 4.')+'</p><div class="wk">'+DAYS.map((D,i)=>'<button data-i="'+i+'" class="'+(i===S.day?'today':'')+'">'+D.d+'<i>'+(D.rest?'·':S.done[i]?'✓':'○')+'</i></button>').join('')+'</div><h4>'+DAYS[S.day].d+' · '+DAYS[S.day].n+'</h4><p>'+DAYS[S.day].w+'</p><p class="small">Level '+lvl()+' · '+S.xp+' XP · '+S.cr+' embers</p><button class="btn" id="bReset">Reset save</button><button class="btn" id="cl">Close</button>');
+function weekBoard(){card('<h3>'+(TH.trial?TH.trial:JW&&JW.week?'Week '+JW.week+' of 20 · '+JW.label:'Week one')+'</h3><p class="small">A green flame marks every workout you’ve done this week. Tap a day to make it “today”.</p><div class="wk">'+DAYS.map((D,i)=>'<button data-i="'+i+'" class="'+(i===S.day?'today':'')+'">'+D.d+'<i>'+(S.done[i]&&!D.rest?'<svg width="14" height="18" viewBox="-8 -19 16 27" style="vertical-align:-3px"><path d="M-6 4 L-7 -3 L-2 -11 L0 -18 L4 -9 L7 -3 L6 4 L0 7Z" fill="#4ad86a" stroke="#1a5a2a" stroke-width="1.6"/><path d="M-3 4 L-3 -1 L0 -8 L3 -1 L3 4 L0 6Z" fill="#c8ffb0"/></svg>':'&nbsp;')+'</i></button>').join('')+'</div><p class="small">Level '+lvl()+' · '+S.xp+' XP · '+S.cr+' embers</p><button class="btn" id="bReset">Reset save</button><button class="btn" id="cl">Close</button>');
  document.querySelectorAll('.wk button').forEach(b=>b.onclick=()=>{S.day=+b.dataset.i;save();dayBtn();weekBoard()});
  $('bReset').onclick=()=>{if($('bReset').dataset.ok){S=fresh();P.push=0;P.carry=false;save();S.look=freshLook();S.lookNew=1;ST=stats();P.hp=ST.hp;dayBtn();musBtn();closeCard();applyLook();toast('Fresh start');setTimeout(creator,600)}else{$('bReset').dataset.ok=1;$('bReset').textContent='Tap again to wipe everything'}}}
 function shrine(){const D=DAYS[S.day];
@@ -1731,7 +1737,7 @@ function drawDenProps(){const f=fuel(),fx=530;drawWoodpile();drawBarrow();
  if(on&&Math.random()<.03)PART.push({x:rx-30,y:250,vx:-20-Math.random()*20,vy:-40,l:1.6,t:0,c:'#e8d9b0',s:0,note:1});
  LG.push({x:215,y:30,r:90,c:'255,210,150',a:.25});
  // week board
- ctx.font='13px Georgia,serif';ctx.textAlign='center';ctx.fillStyle='#2a1d14';ctx.fillText(JW&&JW.week?'WEEK '+JW.week:'WEEK ONE',1342,218);DAYS.forEach((D,i)=>{const y=236+i*12;ctx.textAlign='left';ctx.font='10px Georgia,serif';ctx.fillStyle=i===S.day?'#7a2a1a':'#3a2a1e';ctx.fillText(D.d,1306,y+3);ctx.fillText((S.done[i]&&!D.rest?'✓ ':'')+(D.rest?'rest':D.n.replace(' and ',' & ').slice(0,12)),1330,y+3)});
+ ctx.font='13px Georgia,serif';ctx.textAlign='center';ctx.fillStyle='#2a1d14';ctx.fillText(JW&&JW.week?'WEEK '+JW.week:'WEEK ONE',1342,218);DAYS.forEach((D,i)=>{const y=236+i*12;ctx.textAlign='left';ctx.font='10px Georgia,serif';ctx.fillStyle=i===S.day?'#7a2a1a':'#3a2a1e';ctx.fillText(D.d,1316,y+3);if(S.done[i]&&!D.rest)greenFlame(1356,y+2,.55)});
  // daily door
  const dx=DOORX,D=DAYS[S.day],open=doorOpen>0?ease(doorOpen):0,lit=!D.rest;
  sh(ctx,[[dx-58,442],[dx-58,304],[dx-44,262],[dx,246],[dx+44,262],[dx+58,304],[dx+58,442]],{f:lit?'#2a1a10':'#100b0a',l:INK,lw:2.4,j:1,seed:90});
@@ -1854,7 +1860,7 @@ function shop(tab){if(!tab)shop.sel=null;tab=tab||shop.tab||'hood';shop.tab=tab;
  const ask=(b,id,cost,run)=>{b.onclick=()=>{shop.sel=shop.sel===id?null:id;shop(tab)};if(shop.sel!==id)return;b.classList.add('sel');const d=document.createElement('div');d.className='buyrow';
   d.innerHTML='<button class="btn buy" id="buyB">Buy · '+cost+' embers</button><button class="btn" id="buyC">Cancel</button>'+(S.cr<cost?'<span class="small"> You have '+S.cr+'.</span>':'');b.after(d);
   $('buyB').onclick=()=>{shop.sel=null;run()};$('buyC').onclick=()=>{shop.sel=null;shop(tab)};setTimeout(()=>d.scrollIntoView({block:'nearest'}),0)};
- const wear=k=>{const v=ITEMS[k];S.eq[v.s]=k;if(v.two)P.rng=false;ST=stats();P.hp=Math.min(P.hp,ST.hp);if(SLOTS.every(([s3])=>ITEMS[S.eq[s3]].p>0))award('fit');save();shop(tab)};
+ const wear=k=>{const v=ITEMS[k];wearW(k);if(v.two)P.rng=false;ST=stats();P.hp=Math.min(P.hp,ST.hp);if(SLOTS.every(([s3])=>ITEMS[S.eq[s3]].p>0))award('fit');save();shop(tab)};
  document.querySelectorAll('#card [data-k]').forEach(b=>{const k=b.dataset.k,v=ITEMS[k];if(v.cls&&v.cls!==S.cls){b.onclick=()=>toast('Only a '+v.cls+' can use that');return}if(S.owned.includes(k)){b.onclick=()=>wear(k);return}
   ask(b,'k'+k,price(v.p),()=>{if(!pay(price(v.p))){shop(tab);return}S.owned.push(k);wear(k)})});
  document.querySelectorAll('#card [data-u]').forEach(b=>{const k=b.dataset.u;if(S.pet.up[k])return;ask(b,'u'+k,price(PUP[k].p),()=>{if(pay(price(PUP[k].p)))S.pet.up[k]=1;save();shop(tab)})});
@@ -1881,6 +1887,7 @@ function drawTrailProps(){if(typeof drawTrailX==='function')drawTrailX();// home
 
 // ---------- frame
 let LG=[];
+function greenFlame(x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);const t=Math.sin(TIME*6+x)*.8;sh(ctx,[[-6,4],[-7,-3],[-2,-11+t],[0,-18+t],[4,-9],[7,-3],[6,4],[0,7]],{f:'#4ad86a',l:'#1a5a2a',lw:1.6,j:.3,boil:1});sh(ctx,[[-3,4],[-3,-1],[0,-8+t],[3,-1],[3,4],[0,6]],{f:'#c8ffb0',l:null,j:.2});ctx.restore();LG.push({x,y:y-4*s,r:16,c:'90,230,110',a:.35})}
 function drawFlame(x,y,s,full,blue){ctx.save();ctx.translate(x,y);ctx.scale(s,s);sh(ctx,[[-7,4],[-8,-4],[-2,-12],[0,-20],[4,-10],[8,-4],[7,4],[0,7]],{f:full?(blue?'#6fc4ff':'#ff9f45'):'rgba(20,22,32,.7)',l:full?INK:'#6b7694',lw:2,j:.6,seed:x,boil:1});if(full)sh(ctx,[[-3,3],[0,-7],[3,3],[0,5]],{f:blue?'#e6f6ff':'#fff0c2',l:null,j:.3,seed:x+1});ctx.restore()}
 function draw(){ctx.setTransform(DPR*SC,0,0,DPR*SC,0,0);ctx.fillStyle='#06070b';ctx.fillRect(0,0,VW,VH);
  const sx=shake>0?(Math.random()-.5)*10*shake:0,sy=shake>0?(Math.random()-.5)*10*shake:0;
