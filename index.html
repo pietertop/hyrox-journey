@@ -778,9 +778,10 @@ function drawChest(x,open,dark){const y=440,body=dark?'#1e1a22':'#6b4a32',band=d
 const BARPROP={get x(){return S.bar.x},r:46,lab:()=>!P.push&&S.bar.sc===cur&&!P.carry&&P.y>400?'Push the wheelbarrow ('+S.bar.n+'/'+BMAX+')':null,act:()=>{P.push=1;P.f=S.bar.x>P.x?1:-1;sfx('land')}};
 let EGGP={};setTimeout(()=>{EGGP={den:eggProps('den'),troom:eggProps('troom'),yard:eggProps('yard'),trail:eggProps('trail').concat(e2Props('trail')),cellar:eggProps('cellar'),pit:eggProps('pit')};EGGP.yard=EGGP.yard.concat(e2Props('yard'),e3Props('yard'));EGGP.den=EGGP.den.concat(e3Props('den'));EGGP.troom=EGGP.troom.concat(e3Props('troom'));EGGP.loft=e3Props('loft');EGGP.forge=e3Props('forge')},0);
 function pushProp(){const d=x=>Math.abs(P.x-x);
- if(cur==='yard'&&d(1540)<110)return{lab:()=>S.bar.n>=BMAX?'Barrow is full':S.ywood?'Load logs ('+S.ywood+' in the pile)':'Yard pile is empty',act:()=>{const m=Math.min(S.ywood,BMAX-S.bar.n);if(!m){toast(S.bar.n>=BMAX?'The barrow is full. Wheel it inside.':'Nothing to load. Chop some wood first.',2200);return}S.ywood-=m;S.bar.n+=m;sfx('log');burst(P.x+P.f*30,410,10,'#c9a26a',160);toast('Loaded '+m+(m>1?' logs':' log'),1200);save()}};
+ if(cur==='yard'&&logsNear().length)return{lab:()=>S.bar.n>=BMAX?'Barrow is full':'Load logs ('+logsNear().length+' here)',act:()=>{const near=logsNear(),m=Math.min(near.length,BMAX-S.bar.n);if(!m){toast('The barrow is full. Wheel it inside.',2200);return}near.slice(0,m).forEach(l=>S.ylogs.splice(S.ylogs.indexOf(l),1));S.bar.n+=m;sfx('log');burst(P.x+P.f*30,410,10,'#c9a26a',160);toast('Loaded '+m+(m>1?' logs':' log')+'  ('+S.bar.n+'/'+BMAX+')',1300);save()}};
+ if(cur==='yard'&&S.ywood&&d(1540)<110)return{lab:()=>S.bar.n>=BMAX?'Barrow is full':S.ywood?'Load logs ('+S.ywood+' in the pile)':'Yard pile is empty',act:()=>{const m=Math.min(S.ywood,BMAX-S.bar.n);if(!m){toast(S.bar.n>=BMAX?'The barrow is full. Wheel it inside.':'Nothing to load. Chop some wood first.',2200);return}S.ywood-=m;S.bar.n+=m;sfx('log');burst(P.x+P.f*30,410,10,'#c9a26a',160);toast('Loaded '+m+(m>1?' logs':' log'),1200);save()}};
  if(cur==='yard'&&d(1900)<70)return{lab:()=>'Wheel it inside',act:()=>{sfx('door');go('den',130,1)}};
- if(cur==='den'&&d(360)<110)return{lab:()=>S.bar.n?'Unload logs ('+S.bar.n+')':'Barrow is empty',act:()=>{const m=Math.min(S.bar.n,WMAX-S.wood);if(!S.bar.n){toast('The barrow is empty. Fill it at the yard pile.',2200);return}if(!m){toast('The woodpile is full');return}S.bar.n-=m;S.wood+=m;sfx('log');burst(360,420,12,'#c9a26a',180);toast('+'+m+(m>1?' logs':' log')+' on the woodpile',1400);save()}};
+ if(cur==='den'&&d(360)<110)return{lab:()=>S.bar.n?'Unload logs ('+S.bar.n+')':'Barrow is empty',act:()=>{const m=Math.min(S.bar.n,WMAX-S.wood);if(!S.bar.n){toast('The barrow is empty. Load fallen logs in the yard.',2200);return}if(!m){toast('The woodpile is full');return}S.bar.n-=m;S.wood+=m;sfx('log');burst(360,420,12,'#c9a26a',180);toast('+'+m+(m>1?' logs':' log')+' on the woodpile',1400);save()}};
  if(cur==='den'&&d(100)<60)return{lab:()=>'Wheel it out to the yard',act:()=>{sfx('door');go('yard',1860,-1)}};
  return{lab:()=>'Let go of the barrow',act:()=>{P.push=0;save()}}}
 function drawBarrow(){if(S.bar.sc!==cur)return;const x=S.bar.x,f=S.bar.f||1,y=SCN[cur].floor||440;ctx.save();ctx.translate(x,y);ctx.scale(f*1.35,1.35);
@@ -802,7 +803,7 @@ const PROPS={den:[
  {x:DOORX,r:60,lab:()=>DAYS[S.day].rest?'Rest day':'Today’s door',act:()=>dailyDoor()}],
  yard:[{x:1900,r:46,lab:()=>'Back inside',act:()=>{sfx('door');go('den',110,1)}},
   BARPROP,
-  ...[120,700,980,1450].map((x,i)=>({x,r:58,lab:()=>treeGrowth(i)>=1?(S.ywood>=WMAX?'Yard pile is full':'Chop the tree'):S.trees[i].cut&&treeGrowth(i)<.15?'Stump':'Young tree',act:()=>chopTree(i)})),
+  ...[120,700,980,1450].map((x,i)=>({x,r:58,lab:()=>treeGrowth(i)>=1?'Chop the tree':S.trees[i].cut&&treeGrowth(i)<.15?'Stump':'Young tree',act:()=>chopTree(i)})),
   {x:1210,r:70,lab:()=>S.pet?'Look after '+S.pet.name:lvl()<PETLV?'Kennel (locked)':'Adopt a pet',act:()=>S.pet?petCard():lvl()<PETLV?toast('The kennel opens at level '+PETLV+'.\nYou level up by doing your workouts.',3200):adoptCard()},
   {x:MERX,r:90,lab:()=>'Talk to Tamsin',act:()=>{if(EGG3&&S.e3.purse===1){S.e3.purse=2;S.owned.includes('charm11')||S.owned.push('charm11');save();sfx('reward');card('<h3>“My purse!”</h3><p>“I’ve looked under every stone on that road. You found it under my own cart? Ha! Here, take this. It’s brought me luck for forty years. Wear it and my prices are yours to bargain.”</p><p class="small">'+ITEMS.charm11.n+' · '+ITEMS.charm11.d+'</p><button class="btn" id="wr">Wear it</button><button class="btn" id="cl">Later</button>');$('wr').onclick=()=>{S.eq.charm='charm11';ST=stats();save();closeCard()};return}shop()}}],
  troom:[{x:90,r:44,lab:()=>'Climb down',act:()=>{sfx('door');go('den',320,1)}},{x:1100,r:50,lab:()=>'Trophy ledger',act:()=>trophies()}].concat(TRO.map((t,i)=>({x:PLX(i),r:40,lab:()=>'Look: '+(S.tro[t.id]?t.n:'locked'),act:()=>trophyCard(i)}))),
@@ -812,16 +813,18 @@ const PROPS={den:[
 function nearProp(){if(P.push)return pushProp();let b=null,bd=1e9;(PROPS[cur]||[]).concat(EGGP[cur]||[]).forEach(p=>{const d=Math.abs(P.x-p.x);if(d<p.r&&d<bd&&p.lab()){b=p;bd=d}});return b}
 // ---- yard trees: chop them down for logs; they grow back slowly in real time
 const TREES=[{x:120,h:300},{x:700,h:260},{x:980,h:330},{x:1450,h:280}],REGROW=20*3600e3,TLOGS=4,THITS=4;
-if(!S.trees)S.trees=TREES.map(()=>({cut:0,hits:0}));
+if(!S.trees)S.trees=TREES.map(()=>({cut:0,hits:0}));if(!S.ylogs)S.ylogs=[];
+function logsNear(){return S.ylogs.filter(l=>Math.abs(P.x+P.f*40-l.x)<80)}
 function treeGrowth(i){const t=S.trees[i];return t.cut?Math.min(1,(Date.now()-t.cut)/REGROW):1}
 function treeNear(){return TREES.findIndex((t,i)=>Math.abs(P.x-t.x)<60&&P.y>380)}
 const TFALL={};
 function chopTree(i){if(P.cd>0||P.push)return;const T=TREES[i],st=S.trees[i];
  if(treeGrowth(i)<1){toast(st.cut&&treeGrowth(i)<.15?'Just a stump. A new tree is sprouting.':'Too young to chop. It grows back in about '+Math.ceil((1-treeGrowth(i))*REGROW/3600e3)+'h.',2000);return}
- if(S.ywood>=WMAX){toast('The yard pile is full ('+WMAX+').\nWheel some logs inside.',2400);return}
+ if(S.ylogs.length>=12){toast('Too many logs lying around.\nWheel some inside first.',2400);return}
  P.atk=0;P.cd=.4;P.swing++;P.f=P.x<T.x?1:-1;sfx('log');burst(T.x,410,10,'#c9a26a',200);shake=.08;st.hits=(st.hits||0)+(it('wpn').saw?2:1);TFALL[i]={sh:.25};
- if(st.hits>=THITS){st.hits=0;st.cut=Date.now();TFALL[i]={t:0,d:P.x<T.x?1:-1};const n=Math.min(TLOGS,WMAX-S.ywood);S.ywood+=n;shake=.4;snd('crumble');setTimeout(()=>{burst(T.x+(TFALL[i]?TFALL[i].d:1)*120,430,30,'#c9a26a',260)},700);toast('Timber! +'+n+' logs  ('+S.ywood+' in the yard pile)\nIt will grow back.',2400)}
+ if(st.hits>=THITS){st.hits=0;st.cut=Date.now();TFALL[i]={t:0,d:P.x<T.x?1:-1};const n=TLOGS,dd=TFALL[i].d;for(let k=0;k<n;k++){const lx=Math.max(40,Math.min(1820,T.x+dd*(60+k*48)));S.ylogs.push({x:lx,a:(k%2?.15:-.1),t:Date.now()+700})}shake=.4;snd('crumble');setTimeout(()=>{burst(T.x+(TFALL[i]?TFALL[i].d:1)*120,430,30,'#c9a26a',260)},700);toast('Timber! '+n+' logs lie where it fell.\nLoad them into the wheelbarrow.',2600)}
  S.chops=(S.chops||0)+1;save()}
+function drawYLogs(){const now=Date.now();S.ylogs.forEach((l,i)=>{if(l.t>now)return;ctx.save();ctx.translate(l.x,436);ctx.rotate(l.a||0);sh(ctx,[[-20,-6],[20,-6],[20,6],[-20,6]],{f:'#6b4a32',lw:2,j:.5,seed:880+i,sharp:1});sh(ctx,ell(20,0,4,6,8),{f:'#c9a26a',lw:1.4,seed:890+i});sh(ctx,ell(20,0,1.6,2.4,6),{l:'#7a5a38',lw:.8});ctx.restore()})}
 function drawTrees(){TREES.forEach((T,i)=>{const g=treeGrowth(i),st=S.trees[i],x=T.x,F=TFALL[i];
   if(st.cut){sh(ctx,[[x-16,442],[x-15,428],[x+15,427],[x+16,442]],{f:'#4a3624',l:INK,lw:2.2,j:1,seed:500+i});sh(ctx,ell(x,428,15,4,10),{f:'#a7845c',lw:1.6,seed:505+i});for(let k=1;k<3;k++)sh(ctx,ell(x,428,k*5,k*1.3,8),{l:'#7a5a38',lw:.8,seed:506+i+k})}
   const draw=(h,sc)=>{sh(ctx,[[x-14*sc,442],[x-10*sc,440-h*.5],[x-16*sc,440-h],[x+14*sc,440-h],[x+10*sc,440-h*.5],[x+16*sc,442]],{f:'#4a3624',l:INK,lw:2.4,j:2,seed:500+i});
@@ -1873,12 +1876,12 @@ function drawMerchant(){const x=MERX,y=440,near=Math.abs(P.x-x)<220,wave=near?Ma
  if(near&&!modal){ctx.font='italic 14px Georgia,serif';const t=P.x<x?({winter:'Brr! Warm wares, little flame!',desert:'Water’s dear, wares are cheap!',coral:'Glub… fine wares, little flame!',space:'Wares from across the stars!'}[TW]||'Fine wares, little flame!'):'Back again?',tw=ctx.measureText(t).width+20;sh(ctx,[[x-tw/2,y-150],[x+tw/2,y-151],[x+tw/2+1,y-126],[x+6,y-126],[x,y-116],[x-4,y-126],[x-tw/2,y-125]],{f:'#e8e2d0',lw:1.6,j:.6,seed:840});ctx.fillStyle='#2a1d14';ctx.textAlign='center';ctx.fillText(t,x,y-133)}}
 function drawYardPile(){const n=S.ywood||0;let k=0;
  for(let r=0;r<3&&k<n;r++)for(let c=0;c<5-r&&k<n;c++,k++){const lx=1500+c*20+r*10,ly=432-r*17;sh(ctx,ell(lx,ly,10,9,9),{f:'#6b4a32',lw:2,seed:lx+ly});sh(ctx,ell(lx,ly,5,5,8),{f:'#a7845c',l:'#6b4a32',lw:1,seed:lx+1});sh(ctx,ell(lx,ly,1.8,1.8,5),{f:'#6b4a32',l:null})}
- if(!n){ctx.font='italic 12px Georgia,serif';ctx.textAlign='center';ctx.fillStyle='rgba(230,215,190,.55)';ctx.fillText('chop a tree to fill this',1540,428)}}
-function drawYardProps(){drawTrees();drawMerchant();
+ if(!n){ctx.font='italic 12px Georgia,serif';ctx.textAlign='center';ctx.fillStyle='rgba(230,215,190,.55)';ctx.fillText('',1540,428)}}
+function drawYardProps(){drawTrees();drawYLogs();drawMerchant();
  const bx=1625;sh(ctx,[[bx-18,442],[bx-16,412],[bx+16,410],[bx+18,442]],{f:'#6b4a32',lw:2.2,seed:850});sh(ctx,ell(bx,411,16,4,10),{f:'#a7845c',lw:1.8,seed:851});
  const chopping=P.atk>=0&&Math.abs(P.x-bx)<60;sh(ctx,[[bx-8,407],[bx+8,407],[bx+8,(chopping?392:384)],[bx-8,(chopping?392:384)]],{f:'#7a5a3a',lw:1.8,seed:852,sharp:1});
  ctx.save();ctx.translate(bx+14,404);ctx.rotate(.5);line(ctx,[[0,0],[0,-26]],'#7a5a3c',3,853);sh(ctx,[[-2,-24],[8,-30],[8,-18],[-2,-20]],{f:'#a7adb8',lw:1.6,seed:854});ctx.restore();
- ctx.font='italic 12px Georgia,serif';ctx.textAlign='center';ctx.fillStyle='rgba(230,215,190,.65)';ctx.fillText(S.ywood+' / '+WMAX+' logs',1540,372);drawYardPile();drawBarrow();
+ ctx.font='italic 12px Georgia,serif';ctx.textAlign='center';ctx.fillStyle='rgba(230,215,190,.65)';if(S.ywood)ctx.fillText(S.ywood+' / '+WMAX+' logs',1540,372);drawYardPile();drawBarrow();
  if(S.pet){sh(ctx,ell(1250,438,12,4,10),{f:'#5a5a6a',lw:1.6,seed:860});if(petStats().food>.2)sh(ctx,ell(1250,435,8,2,8),{f:'#c79a45',l:null})}
  if(!S.pet){ctx.font='italic 13px Georgia,serif';ctx.fillStyle='rgba(230,215,190,.6)';ctx.fillText(lvl()<PETLV?'opens at level '+PETLV+' (you are level '+lvl()+')':'an empty kennel',1210,340)}
  LG.push({x:1970,y:320,r:110,c:'255,190,120',a:.25})}
