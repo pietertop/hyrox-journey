@@ -561,8 +561,7 @@ function paintDen(g,w,R){
  sh(g,[[176,18],[254,18],[254,34],[176,34]],{f:'#2a1a10',l:INK,lw:2,seed:420,sharp:1});glow(g,215,24,60,'rgba(255,210,150,A)',.45);}
 function paintYard(g,w,R){paintPlay(g,w,R,SCN.yard.solids);
  // trees
- [120,700,980,1450].forEach((x,i)=>{const h=220+R()*120;sh(g,[[x-14,442],[x-10,440-h*.5],[x-16,440-h],[x+14,440-h],[x+10,440-h*.5],[x+16,442]],{f:'#4a3624',l:INK,lw:2.4,j:2,seed:500+i});
-  for(let k=0;k<5;k++)sh(g,ell(x-30+R()*60,440-h-10+R()*40-k*12,40+R()*20,26+R()*10,10),{f:'#4f8a3a',l:'#2a5020',lw:1.6,j:3,seed:510+i*7+k})});
+ // trees are live now (drawTrees): they can be chopped down and grow back
  // fence
  for(let x=1280;x<1820;x+=46){line(g,[[x,442],[x+1,404]],'#4a3026',5,520+x,.6)}line(g,[[1270,414],[1820,412]],'#4a3026',4,530,1.2);line(g,[[1270,428],[1820,426]],'#4a3026',4,531,1.2);
  // kennel
@@ -795,15 +794,15 @@ const PROPS={den:[
  {x:215,r:56,lab:()=>P.y>400?'Wardrobe':null,act:()=>wardrobe()},
  {x:100,r:40,lab:()=>P.y>400&&!P.carry?'Out to the yard':null,act:()=>{sfx('door');go('yard',1880,-1)}},
  BARPROP,
- {x:360,r:50,lab:()=>P.carry||P.y<400?null:S.wood>0?'Take a log ('+S.wood+' left)':'Woodpile empty',act:()=>{if(S.wood<=0){toast('No logs left. Chop wood in the yard\nand wheel it in with the barrow',2600);return}S.wood--;P.carry=true;sfx('log');save()}},
+ {x:360,r:50,lab:()=>P.carry||P.y<400?null:S.wood>0?'Take a log ('+S.wood+' left)':'Woodpile empty',act:()=>{if(S.wood<=0){toast('No logs left. Chop down a tree in the yard\nand wheel the logs in with the barrow',2600);return}S.wood--;P.carry=true;sfx('log');save()}},
  {x:530,r:66,lab:()=>P.torch===1&&!P.carry?'Light the torch':P.carry?'Add the log':fireLeft()<240000?'Fire is low':null,act:()=>{if(P.torch===1&&!P.carry){if(fuel()<=0){toast('The fire is out. Add a log first.');return}P.torch=2;sfx('ember');burst(530,400,12,'#ffb45a',200);toast('The torch catches.',1400);return}if(!P.carry){toast('Bring a log from the pile');return}addLog()}},
  {x:700,r:50,lab:()=>P.carry?null:'Sit',act:()=>sitDown()},
  {x:880,r:50,lab:()=>'Records',act:()=>records()},
  {x:1340,r:52,lab:()=>'Week board',act:()=>weekBoard()},
  {x:DOORX,r:60,lab:()=>DAYS[S.day].rest?'Rest day':'Today’s door',act:()=>dailyDoor()}],
  yard:[{x:1900,r:46,lab:()=>'Back inside',act:()=>{sfx('door');go('den',110,1)}},
-  {x:1625,r:50,lab:()=>S.ywood>=WMAX?'Yard pile is full':'Chop wood',act:()=>chop()},
   BARPROP,
+  ...[120,700,980,1450].map((x,i)=>({x,r:58,lab:()=>treeGrowth(i)>=1?(S.ywood>=WMAX?'Yard pile is full':'Chop the tree'):S.trees[i].cut&&treeGrowth(i)<.15?'Stump':'Young tree',act:()=>chopTree(i)})),
   {x:1210,r:70,lab:()=>S.pet?'Look after '+S.pet.name:lvl()<PETLV?'Kennel (locked)':'Adopt a pet',act:()=>S.pet?petCard():lvl()<PETLV?toast('The kennel opens at level '+PETLV+'.\nYou level up by doing your workouts.',3200):adoptCard()},
   {x:MERX,r:90,lab:()=>'Talk to Tamsin',act:()=>{if(EGG3&&S.e3.purse===1){S.e3.purse=2;S.owned.includes('charm11')||S.owned.push('charm11');save();sfx('reward');card('<h3>“My purse!”</h3><p>“I’ve looked under every stone on that road. You found it under my own cart? Ha! Here, take this. It’s brought me luck for forty years. Wear it and my prices are yours to bargain.”</p><p class="small">'+ITEMS.charm11.n+' · '+ITEMS.charm11.d+'</p><button class="btn" id="wr">Wear it</button><button class="btn" id="cl">Later</button>');$('wr').onclick=()=>{S.eq.charm='charm11';ST=stats();save();closeCard()};return}shop()}}],
  troom:[{x:90,r:44,lab:()=>'Climb down',act:()=>{sfx('door');go('den',320,1)}},{x:1100,r:50,lab:()=>'Trophy ledger',act:()=>trophies()}].concat(TRO.map((t,i)=>({x:PLX(i),r:40,lab:()=>'Look: '+(S.tro[t.id]?t.n:'locked'),act:()=>trophyCard(i)}))),
@@ -811,6 +810,26 @@ const PROPS={den:[
  {x:HOMEX,r:50,lab:()=>'Go home',act:()=>{sfx('door');go('den',DOORX,-1)}},
  {x:SHRINEX,r:70,lab:()=>'Read the stone',act:()=>shrine()}]};
 function nearProp(){if(P.push)return pushProp();let b=null,bd=1e9;(PROPS[cur]||[]).concat(EGGP[cur]||[]).forEach(p=>{const d=Math.abs(P.x-p.x);if(d<p.r&&d<bd&&p.lab()){b=p;bd=d}});return b}
+// ---- yard trees: chop them down for logs; they grow back slowly in real time
+const TREES=[{x:120,h:300},{x:700,h:260},{x:980,h:330},{x:1450,h:280}],REGROW=20*3600e3,TLOGS=4,THITS=4;
+if(!S.trees)S.trees=TREES.map(()=>({cut:0,hits:0}));
+function treeGrowth(i){const t=S.trees[i];return t.cut?Math.min(1,(Date.now()-t.cut)/REGROW):1}
+function treeNear(){return TREES.findIndex((t,i)=>Math.abs(P.x-t.x)<60&&P.y>380)}
+const TFALL={};
+function chopTree(i){if(P.cd>0||P.push)return;const T=TREES[i],st=S.trees[i];
+ if(treeGrowth(i)<1){toast(st.cut&&treeGrowth(i)<.15?'Just a stump. A new tree is sprouting.':'Too young to chop. It grows back in about '+Math.ceil((1-treeGrowth(i))*REGROW/3600e3)+'h.',2000);return}
+ if(S.ywood>=WMAX){toast('The yard pile is full ('+WMAX+').\nWheel some logs inside.',2400);return}
+ P.atk=0;P.cd=.4;P.swing++;P.f=P.x<T.x?1:-1;sfx('log');burst(T.x,410,10,'#c9a26a',200);shake=.08;st.hits=(st.hits||0)+(it('wpn').saw?2:1);TFALL[i]={sh:.25};
+ if(st.hits>=THITS){st.hits=0;st.cut=Date.now();TFALL[i]={t:0,d:P.x<T.x?1:-1};const n=Math.min(TLOGS,WMAX-S.ywood);S.ywood+=n;shake=.4;snd('crumble');setTimeout(()=>{burst(T.x+(TFALL[i]?TFALL[i].d:1)*120,430,30,'#c9a26a',260)},700);toast('Timber! +'+n+' logs  ('+S.ywood+' in the yard pile)\nIt will grow back.',2400)}
+ S.chops=(S.chops||0)+1;save()}
+function drawTrees(){TREES.forEach((T,i)=>{const g=treeGrowth(i),st=S.trees[i],x=T.x,F=TFALL[i];
+  if(st.cut){sh(ctx,[[x-16,442],[x-15,428],[x+15,427],[x+16,442]],{f:'#4a3624',l:INK,lw:2.2,j:1,seed:500+i});sh(ctx,ell(x,428,15,4,10),{f:'#a7845c',lw:1.6,seed:505+i});for(let k=1;k<3;k++)sh(ctx,ell(x,428,k*5,k*1.3,8),{l:'#7a5a38',lw:.8,seed:506+i+k})}
+  const draw=(h,sc)=>{sh(ctx,[[x-14*sc,442],[x-10*sc,440-h*.5],[x-16*sc,440-h],[x+14*sc,440-h],[x+10*sc,440-h*.5],[x+16*sc,442]],{f:'#4a3624',l:INK,lw:2.4,j:2,seed:500+i});
+   for(let k=0;k<5;k++){const ox=((i*37+k*53)%60)-30,oy=((i*29+k*41)%40);sh(ctx,ell(x+ox*sc,440-h-10+oy*sc-k*12*sc,(40+((k*13+i*7)%20))*sc,(26+((k*7+i*3)%10))*sc,10),{f:'#4f8a3a',l:'#2a5020',lw:1.6,j:3,seed:510+i*7+k})}};
+  // the falling trunk
+  if(F&&F.t!=null){F.t+=1/60;const a=Math.min(1,F.t/1.1)**2*1.45*F.d;if(F.t<1.6){ctx.save();ctx.translate(x,430);ctx.rotate(a);ctx.translate(-x,-430);ctx.globalAlpha=F.t>1.2?1-(F.t-1.2)/.4:1;draw(T.h,1);ctx.restore()}else delete TFALL[i]}
+  if(st.cut&&!(F&&F.t!=null)){if(g>.02){const sc=.15+.85*g;ctx.save();ctx.translate(x,442);ctx.scale(sc,sc);ctx.translate(-x,-442);draw(T.h,1);ctx.restore()}if(g>=1){st.cut=0;st.hits=0;save()}}
+  else if(!st.cut){ctx.save();if(F&&F.sh>0){F.sh-=1/60;ctx.translate(Math.sin(TIME*60)*2*F.sh*4,0)}draw(T.h,1);ctx.restore();if(st.hits>0)for(let k=0;k<st.hits;k++)line(ctx,[[x-15,400-k*5],[x-6,404-k*5]],'#c9a26a',2,520+k,.2)}})}
 function chop(){if(P.cd>0||P.push)return;if(S.ywood>=WMAX){toast('The yard pile is full ('+WMAX+').\nWheel some logs inside.',2400);return}P.atk=0;P.cd=.4;P.swing++;P.f=1;sfx('log');S.chops=(S.chops||0)+1;burst(1650,410,10,'#c9a26a',200);shake=.08;
  if(S.chops%3===0||it('wpn').saw){S.ywood++;toast('+1 log  ('+S.ywood+' in the yard pile)',1400)}save()}
 function addLog(){P.carry=false;S.fireEnd=Math.max(Date.now(),S.fireEnd)+FIRELOG;S.fireEnd=Math.min(S.fireEnd,Date.now()+FIREMAX);S.logs++;sfx('log');burst(530,400,14,'#ffb45a',220);if(S.logs>=10)award('warm');save()}
@@ -942,7 +961,7 @@ function update(dt){TIME+=dt;{const sd=it('shield');P.block=!!(I.block&&(sd.blk|
  pitTraps(dt);if(EGG2)e2Update(dt);if(EGG3)e3Update(dt);
  if(EGG&&P.torch===2)BRZ.forEach((b,i)=>{if(b.sc===cur&&!S.egg.lit[i]&&Math.abs(P.x-b.x)<28&&P.y>380)lightBrz(i)});
  // attack
- if(ctl&&Jp.atk&&cur==='yard'&&Math.abs(P.x-1625)<50&&P.cd<=0){chop();Jp.atk=0}
+ if(ctl&&Jp.atk&&cur==='yard'&&P.cd<=0){const ti=treeNear();if(ti>=0){chopTree(ti);Jp.atk=0}}
  if(ctl&&Jp.swap&&!P.sit){P.rng=!P.rng;if(P.rng&&it('wpn').two){P.rng=false;toast(it('wpn').n+' needs both hands',1400)}else if(P.rng&&!it('ranged').pk){P.rng=false;toast('No ranged weapon yet',1400)}else{toast((P.rng?it('ranged').n:it('wpn').n)+' in hand',900);sfx('land')}}
  if(ctl&&Jp.atk&&P.rng&&P.rcd<=0&&!P.carry&&!P.sit&&!P.push){const W=it('ranged');if(W.pk){P.rcd=W.cd;P.shot=.18;fire(W)}Jp.atk=0}
  if(ctl&&Jp.atk&&P.cd<=0&&!P.carry&&!P.sit&&!P.push){P.atk=0;P.cd=ST.cd;P.swing++;snd('swing');SLASH.push({x:P.x,y:P.y-24,f:P.f,t:0,r:ST.r});if(EGG3)e3Swing()}
@@ -1854,8 +1873,8 @@ function drawMerchant(){const x=MERX,y=440,near=Math.abs(P.x-x)<220,wave=near?Ma
  if(near&&!modal){ctx.font='italic 14px Georgia,serif';const t=P.x<x?({winter:'Brr! Warm wares, little flame!',desert:'Water’s dear, wares are cheap!',coral:'Glub… fine wares, little flame!',space:'Wares from across the stars!'}[TW]||'Fine wares, little flame!'):'Back again?',tw=ctx.measureText(t).width+20;sh(ctx,[[x-tw/2,y-150],[x+tw/2,y-151],[x+tw/2+1,y-126],[x+6,y-126],[x,y-116],[x-4,y-126],[x-tw/2,y-125]],{f:'#e8e2d0',lw:1.6,j:.6,seed:840});ctx.fillStyle='#2a1d14';ctx.textAlign='center';ctx.fillText(t,x,y-133)}}
 function drawYardPile(){const n=S.ywood||0;let k=0;
  for(let r=0;r<3&&k<n;r++)for(let c=0;c<5-r&&k<n;c++,k++){const lx=1500+c*20+r*10,ly=432-r*17;sh(ctx,ell(lx,ly,10,9,9),{f:'#6b4a32',lw:2,seed:lx+ly});sh(ctx,ell(lx,ly,5,5,8),{f:'#a7845c',l:'#6b4a32',lw:1,seed:lx+1});sh(ctx,ell(lx,ly,1.8,1.8,5),{f:'#6b4a32',l:null})}
- if(!n){ctx.font='italic 12px Georgia,serif';ctx.textAlign='center';ctx.fillStyle='rgba(230,215,190,.55)';ctx.fillText('chop wood to fill this',1540,428)}}
-function drawYardProps(){drawMerchant();
+ if(!n){ctx.font='italic 12px Georgia,serif';ctx.textAlign='center';ctx.fillStyle='rgba(230,215,190,.55)';ctx.fillText('chop a tree to fill this',1540,428)}}
+function drawYardProps(){drawTrees();drawMerchant();
  const bx=1625;sh(ctx,[[bx-18,442],[bx-16,412],[bx+16,410],[bx+18,442]],{f:'#6b4a32',lw:2.2,seed:850});sh(ctx,ell(bx,411,16,4,10),{f:'#a7845c',lw:1.8,seed:851});
  const chopping=P.atk>=0&&Math.abs(P.x-bx)<60;sh(ctx,[[bx-8,407],[bx+8,407],[bx+8,(chopping?392:384)],[bx-8,(chopping?392:384)]],{f:'#7a5a3a',lw:1.8,seed:852,sharp:1});
  ctx.save();ctx.translate(bx+14,404);ctx.rotate(.5);line(ctx,[[0,0],[0,-26]],'#7a5a3c',3,853);sh(ctx,[[-2,-24],[8,-30],[8,-18],[-2,-20]],{f:'#a7adb8',lw:1.6,seed:854});ctx.restore();
