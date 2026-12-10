@@ -75,7 +75,7 @@ body.portrait #rot{display:block}
 <div id="ov" hidden><div id="card"></div></div>
 <script>
 'use strict';
-const TH={"name": "HEARTHVALE", "sub": "the Hill Road · week one", "tag": "a Hyrox journey through the green hills", "mote": "dust", "moteC": "255,240,190", "fgTop": 0, "id": "olympia", "key": "hyrox-trial-v1", "days": [{"d": "Tue", "n": "Garage Theory", "w": "Garage Theory class.", "xp": 150, "cr": 600}, {"d": "Wed", "n": "Run", "w": "Go for a run. Any distance, your pace.", "xp": 100, "cr": 400}, {"d": "Thu", "n": "Yoga", "w": "A yoga session. Stretch it all out.", "xp": 100, "cr": 400}, {"d": "Fri", "n": "Garage Theory", "w": "Garage Theory class.", "xp": 150, "cr": 600}, {"d": "Sat", "n": "Run", "w": "Go for a run. Any distance, your pace.", "xp": 100, "cr": 400}, {"d": "Sun", "rest": 1, "n": "Rest", "w": "Rest day. Sit by the fire."}, {"d": "Mon", "n": "Yoga", "w": "A yoga session to start the week.", "xp": 100, "cr": 400}], "trialStart": [2026, 11, 8], "trial": "Trial week · Dec 8–14", "spotify": [{"n": "Sweet Home", "a": "Don Toliver", "id": "5xEDRg4tI8ixoAvbrupsEg"}], "gift": {"id": "g1", "cr": 10000}};
+const TH={"name": "HEARTHVALE", "sub": "the Hill Road · week one", "tag": "a Hyrox journey through the green hills", "mote": "petal", "moteC": "255,200,220", "fgTop": 0, "id": "olympia", "key": "hyrox-trial-v1", "days": [{"d": "Tue", "n": "Garage Theory", "w": "Garage Theory class.", "xp": 150, "cr": 600}, {"d": "Wed", "n": "Run", "w": "Go for a run. Any distance, your pace.", "xp": 100, "cr": 400}, {"d": "Thu", "n": "Yoga", "w": "A yoga session. Stretch it all out.", "xp": 100, "cr": 400}, {"d": "Fri", "n": "Garage Theory", "w": "Garage Theory class.", "xp": 150, "cr": 600}, {"d": "Sat", "n": "Run", "w": "Go for a run. Any distance, your pace.", "xp": 100, "cr": 400}, {"d": "Sun", "rest": 1, "n": "Rest", "w": "Rest day. Sit by the fire."}, {"d": "Mon", "n": "Yoga", "w": "A yoga session to start the week.", "xp": 100, "cr": 400}], "trialStart": [2026, 11, 8], "trial": "Trial week · Dec 8–14", "spotify": [{"n": "Sweet Home", "a": "Don Toliver", "id": "5xEDRg4tI8ixoAvbrupsEg"}], "gift": {"id": "g1", "cr": 10000}};
 // =====================================================================
 //  EMBERDEEP — a 2D hand-drawn take on the Hyrox Journey game.
 //  Original hero (Wick), original world (Emberdeep, the old lantern mines).
@@ -119,6 +119,9 @@ const ITEMS={
  hood1:{s:'hood',n:'Moss hood',d:'Dyed with cave moss.',p:300,c:'#5d7d63'},
  hood2:{s:'hood',n:'Iron cap',d:'A dented miner’s cap over the hood. +1 flame.',p:900,c:'#6f7486',cap:1,hp:1},
  hood3:{s:'hood',n:'Lantern crown',d:'Your wick burns blue. Pretty, and that’s all.',p:700,c:'#3e4b70',blue:1},
+ hood19:{s:'hood',n:'Stag-crest kabuto',d:'Black lacquer helmet crowned with dark antlers. +1 flame.',p:1300,c:'#1e1c24',hd:'kabutoA',hp:1,cls:'Samurai'},
+ hood20:{s:'hood',n:'Demon-mask kabuto',d:'A snarling iron half-mask with gilded teeth. Creatures hesitate before they charge.',p:1400,c:'#1e1c24',hd:'kabutoM',gk:1,cls:'Samurai'},
+ cloak15:{s:'cloak',n:'Shimmer-scale armor',d:'Layered scales with a dark rainbow sheen, broad shoulder guards and a scaled skirt. Takes your armor colours. +1 flame.',p:1600,c:'#1a1a24',bd:'samurai',sode:1,look:1,hp:1,cls:'Samurai'},
  hood4:{s:'hood',n:'Kabuto',d:'Lacquered helmet with a gold crest.',p:900,c:'#2b2b33',hd:'kabuto',cls:'Samurai'},
  hood5:{s:'hood',n:'Great helm',d:'Steel bucket with a red plume. +1 flame.',p:1100,c:'#a8302a',hd:'helm',hp:1,cls:'Knight'},
  hood6:{s:'hood',n:'Masked hood',d:'Nobody sees you coming.',p:700,c:'#2b2b33',hd:'rogue',cls:'Thief'},
@@ -869,7 +872,7 @@ function anyKey(){if(state==='title'){state='play';if(S.giftNote){setTimeout(()=
 
 // ---------- particles
 function burst(x,y,n,c,sp){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=sp*(.3+Math.random()*.7);PART.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,l:.5+Math.random()*.6,t:0,c,s:1.5+Math.random()*2.5})}}
-const MOTES=[];for(let i=0;i<(TH.mote==='rain'||TH.mote==='snow'?140:60);i++)MOTES.push({x:Math.random(),y:Math.random(),z:.3+Math.random()*1.2,p:Math.random()*6});
+const MOTES=[];for(let i=0;i<(TH.mote==='rain'?140:TH.mote==='snow'?220:TH.mote==='sand'?150:TH.mote==='petal'?70:TH.mote==='ash'?90:60);i++)MOTES.push({x:Math.random(),y:Math.random(),z:.3+Math.random()*1.2,p:Math.random()*6});
 
 // ---------- update
 function collide(dt){const sc=SCN[cur],sol=cur==='trail'&&EGG2?sc.solids.concat(HID):sc.solids;
@@ -996,7 +999,7 @@ function drawHero(h){h=h||P;const L=S.look;const E={hood:it('hood'),cloak:it('cl
  else if(air){leg(-4,-2,-5);leg(4,4,-8)}
  else if(run){const s=Math.sin(h.ph);leg(-3,s*8,-Math.max(0,-Math.cos(h.ph))*4);leg(3,-s*8,-Math.max(0,Math.cos(h.ph))*4)}
  else{leg(-4,0,0);leg(4,0,0)}
- const sw=-spd*6,lift=air?clamp(h.vy/120,-6,8):spd*2,C=Object.assign({},E.cloak);{const KC=CLASSES.find(c=>c.n===S.cls);if(KC&&S.eq.cloak===KC.k.cloak){if(L.cc)C.c=L.cc;C.ac=L.ac||KC.ac0;C.lc=L.lc;if(L.pat&&L.pat!=='plain')C.c=patFill(C.c,L.pat,C.ac)}}
+ const sw=-spd*6,lift=air?clamp(h.vy/120,-6,8):spd*2,C=Object.assign({},E.cloak);{const KC=CLASSES.find(c=>c.n===S.cls);if(KC&&(S.eq.cloak===KC.k.cloak||E.cloak.look)){if(L.cc)C.c=L.cc;C.ac=L.ac||KC.ac0;C.lc=L.lc;const pt=L.pat&&L.pat!=='plain'?L.pat:E.cloak.sode?'shimmer':'';if(pt)C.c=patFill(C.c,pt,C.ac)}}
  {const rk=h.rng?'':S.eq.ranged;if(rk==='ranged2'||rk==='ranged7'){ctx.beginPath();ctx.arc(-6,-22+bob,14,-1.3,1.3);ctx.strokeStyle=INK;ctx.lineWidth=3.5;ctx.stroke();ctx.strokeStyle='#8a6a48';ctx.lineWidth=2;ctx.stroke()}if(rk==='ranged5')sh(ctx,[[-16,-34+bob],[-8,-26+bob],[-4,-36+bob],[-6,-24+bob],[-16,-30+bob]],{f:'#b07a44',lw:1.6,seed:61});if(rk==='ranged4')sh(ctx,ell(-12,-24+bob,8,8,9),{f:'#3a3a44',lw:1.8,seed:62});if(rk==='ranged6')line(ctx,[[-10,-12+bob],[-4,-38+bob]],'#6a4a8a',3,63)}
  backItems(C.bd||'cloak',C,bob,sw,lift);
  drawBody(C.bd||'cloak',C,bob,sw,lift,sit,spd);drawShield(bob);
@@ -1066,9 +1069,12 @@ function drawHead(k,o){const hb=o.hb,L=o.L,tp=L.tip,sw2=Math.sin(TIME*1.7)*1.2,a
  if(k==='hood'){const tipx=tp==='round'?-10-spd*2+sw2*.4:tp==='flop'?-24-spd*8+sw2:tp==='tall'?-10-spd*7+sw2:-14-spd*6+sw2,tipy=tp==='round'?hb-17:tp==='flop'?hb-4+ay2*1.5+spd*4:tp==='tall'?-76+bob+ay2+spd*4:-64+bob+ay2+spd*3;
   hoodHead(o,tipx,tipy);if(o.Hc.cap){sh(ctx,[[-13,hb-4],[-11,hb-12],[-3,hb-17],[6,hb-16],[12,hb-10],[15,hb-5],[1,hb-6]],{f:'#6f7486',lw:2.2,j:.5,seed:44,boil:1});line(ctx,[[-14,hb-4],[16,hb-5]],INK,2.2,45,.3)}return[tipx,tipy]}
  if(k==='rogue'){hoodHead(o,-13-spd*3,hb-17);sh(ctx,[[0,hb+2],[13,hb+1],[12,hb+8],[2,hb+9]],{f:'#26262c',lw:1.6,j:.4,seed:47,boil:1});line(ctx,[[1,hb+5],[-6-spd*4,hb+9+sw2]],'#26262c',2.5,48,.4);return[-13-spd*3,hb-17]}
- if(k==='kabuto'){sh(ctx,[[-12,hb-4],[-18,hb+10],[-8,hb+13],[-1,hb+9],[-4,hb]],{f:o.hoodC,lw:2,j:.5,seed:50,boil:1});line(ctx,[[-15,hb+4],[-4,hb+4]],(S.cls==='Samurai'&&S.look.lc)||G,1.2,51,.3);line(ctx,[[-16,hb+8],[-3,hb+8]],(S.cls==='Samurai'&&S.look.lc)||G,1.2,52,.3);
+ if(k==='kabuto'||k==='kabutoA'||k==='kabutoM'){sh(ctx,[[-12,hb-4],[-18,hb+10],[-8,hb+13],[-1,hb+9],[-4,hb]],{f:o.hoodC,lw:2,j:.5,seed:50,boil:1});line(ctx,[[-15,hb+4],[-4,hb+4]],(S.cls==='Samurai'&&S.look.lc)||G,1.2,51,.3);line(ctx,[[-16,hb+8],[-3,hb+8]],(S.cls==='Samurai'&&S.look.lc)||G,1.2,52,.3);
   face(5,hb+2,7.5,7.5,o);sh(ctx,[[-13,hb-2],[-12,hb-9],[-5,hb-14],[5,hb-14],[11,hb-9],[13,hb-3],[0,hb-5]],{f:o.hoodC,lw:2.2,j:.5,seed:53,boil:1});line(ctx,[[-13,hb-3],[14,hb-3]],INK,2,54,.3);
-  sh(ctx,[[10,hb-5],[16,hb-9],[16,hb-1]],{f:o.hoodC,lw:1.6,j:.3,seed:55,boil:1});sh(ctx,[[1,hb-13],[-5,hb-24],[2,hb-18],[8,hb-18],[14,hb-25],[10,hb-13]],{f:G,lw:1.6,j:.4,seed:56,boil:1});return[-7,hb-15]}
+  sh(ctx,[[10,hb-5],[16,hb-9],[16,hb-1]],{f:o.hoodC,lw:1.6,j:.3,seed:55,boil:1});if(k==='kabutoA'){const AN='#24202a';[[-1,-1],[1,1]].forEach(([d],i)=>{const bx=d<0?-2:8;line(ctx,[[bx,hb-13],[bx+d*5,hb-22],[bx+d*8,hb-32],[bx+d*7,hb-42]],INK,4.4,57+i,.3);line(ctx,[[bx,hb-13],[bx+d*5,hb-22],[bx+d*8,hb-32],[bx+d*7,hb-42]],AN,2.6,57+i,.3);[[5,-22,10,-28],[7.5,-30,13,-35]].forEach(([a,b,c2,d2],j)=>{line(ctx,[[bx+d*a,hb+b],[bx+d*c2,hb+d2]],INK,3.6,60+i*2+j,.3);line(ctx,[[bx+d*a,hb+b],[bx+d*c2,hb+d2]],AN,2,60+i*2+j,.3)})});sh(ctx,ell(3,hb-13,3,2.4,8),{f:G,lw:1})}
+  else sh(ctx,[[1,hb-13],[-5,hb-24],[2,hb-18],[8,hb-18],[14,hb-25],[10,hb-13]],{f:G,lw:1.6,j:.4,seed:56,boil:1});
+  if(k==='kabutoM'){sh(ctx,[[1,hb+1],[14,hb],[15,hb+5],[12,hb+11],[3,hb+12],[0,hb+7]],{f:o.hoodC,lw:2,j:.3,seed:65,boil:1});sh(ctx,[[5,hb+5],[13,hb+4],[12,hb+8],[6,hb+9]],{f:'#e8c060',l:INK,lw:1,sharp:1});for(let t=0;t<4;t++)line(ctx,[[6+t*2,hb+5],[6+t*2,hb+8]],INK,.7,66+t,.05);line(ctx,[[4,hb+1],[8,hb+2]],INK,1.2,70,.1);line(ctx,[[10,hb+1],[14,hb]],INK,1.2,71,.1);LG.push({x:P.x+9*P.f,y:P.y-56,r:10,c:'255,210,120',a:.12})}
+  return[-7,k==='kabutoA'?hb-30:hb-15]}
  if(k==='horned'){sh(ctx,[[-4,hb-10],[-10,hb-16],[-14,hb-28],[-9,hb-34],[-8,hb-24],[-1,hb-14]],{f:'#e8dcc0',lw:2,j:.5,seed:290,boil:1});sh(ctx,[[6,hb-10],[10,hb-18],[16,hb-26],[20,hb-30],[14,hb-18],[10,hb-10]],{f:'#e8dcc0',lw:2,j:.5,seed:291,boil:1});
   sh(ctx,[[-11,hb-12],[0,hb-16],[11,hb-12],[13,hb+2],[13,hb+10],[-11,hb+10]],{f:o.hoodC,lw:2.3,j:.4,seed:292,boil:1});sh(ctx,[[2,hb-4],[14,hb-4],[14,hb+5],[2,hb+5]],{f:L.face,l:null,sharp:1});line(ctx,[[-11,hb-5],[1,hb-6]],'#d8a644',1.6,293,.2);line(ctx,[[7,hb-12],[7,hb+4]],'#7d838f',2,294,.2);
   ctx.fillStyle=o.ec;ctx.fillRect(4,hb-1,2.4,2*o.bl);ctx.fillRect(10,hb-1,2.4,2*o.bl);return[2,hb-18]}
@@ -1110,7 +1116,8 @@ function drawBody(k,C,bob,sw,lift,sit,spd){const c=C.c,G=C.ac||'#d8a644',AC=C.ac
  else if(k==='samurai'){sh(ctx,[[-15,-32+bob],[-6,-32+bob],[-6,-20+bob],[-16,-21+bob]],{f:c,lw:2,j:.4,seed:90,sharp:1,boil:1});
   sh(ctx,[[-10,-31+bob],[10,-31+bob],[12,-13+bob],[-12,-13+bob]],{f:c,lw:2.3,j:.5,seed:91,sharp:1,boil:1});[-26,-21,-17].forEach((y,i)=>line(ctx,[[-10,y+bob],[11,y+bob]],C.lc||'#d8a644',1.3,92+i,.3));
   sh(ctx,[[-12,-15+bob],[12,-15+bob],[12,-12+bob],[-12,-12+bob]],{f:AC||'#a8302a',l:INK,lw:1.4,sharp:1});
-  [[-13,-5],[-4,4],[5,13]].forEach(([x0,x1],i)=>sh(ctx,[[x0,-12+bob],[x1,-12+bob],[x1+sw*.4,hem(-3-lift*.4)],[x0+sw*.4,hem(-3-lift*.4)]],{f:c,lw:1.8,j:.4,seed:95+i,sharp:1,boil:1}))}
+  [[-13,-5],[-4,4],[5,13]].forEach(([x0,x1],i)=>sh(ctx,[[x0,-12+bob],[x1,-12+bob],[x1+sw*.4,hem(-3-lift*.4)],[x0+sw*.4,hem(-3-lift*.4)]],{f:c,lw:1.8,j:.4,seed:95+i,sharp:1,boil:1}));
+  if(C.sode){[-12,-6.5].forEach(y=>line(ctx,[[-13,y+bob],[13,y+bob]],C.lc||'#d8a644',1,99,.2));for(let r=0;r<3;r++)sh(ctx,[[-19,-33+r*5+bob],[-6,-33+r*5+bob],[-5,-28+r*5+bob],[-20,-27+r*5+bob]],{f:c,lw:1.6,j:.3,seed:140+r,sharp:1,boil:1});line(ctx,[[-19,-29+bob],[-6,-29+bob]],C.lc||'#d8a644',1,145,.2)}}
  else if(k==='flame'){sh(ctx,[[-12,-14+bob],[12,-14+bob],[13+sw*.2,hem(-5)],[-13+sw*.2,hem(-5)]],{f:'#4a2a22',lw:2,j:.4,seed:300,boil:1});
   sh(ctx,[[-10,-31+bob],[10,-31+bob],[12,-14+bob],[-12,-14+bob]],{f:'#8a5a3a',lw:2.3,j:.4,seed:301,sharp:1,boil:1});line(ctx,[[-11,-20+bob],[11,-20+bob]],'#d8a644',1.6,302,.2);
   for(let i=0;i<5;i++){const x=-10+i*5,hh=8+Math.sin(TIME*14+i*1.7)*3;sh(ctx,[[x-3,-29+bob],[x+Math.sin(TIME*9+i)*1.5,-29-hh+bob],[x+3,-29+bob]],{f:i%2?'#ffb45a':'#ff6a2a',l:null,j:.6,boil:1})}
@@ -1949,12 +1956,15 @@ function draw(){ctx.setTransform(DPR*SC,0,0,DPR*SC,0,0);ctx.fillStyle='#06070b';
  if(fade.a>0){ctx.fillStyle=`rgba(3,3,6,${fade.a})`;ctx.fillRect(0,0,VW,VH)}
  drawPreview()}
 function drawMotes(){const out=cur==='trail'||cur==='yard',k=out?TH.mote:'dust',c=out?TH.moteC:'255,200,140';
- MOTES.forEach(m=>{const xs=((m.x*VW*1.5-camX*m.z*.6+TIME*(k==='rain'?-40:k==='snow'?14:8)*m.z)%(VW+40)+VW+40)%(VW+40)-20;
-  const vy=k==='snow'?-(18+m.z*22):k==='rain'?-(500+m.z*300):k==='bubble'?(30+m.z*30):(4+m.z*6);
-  const y=((m.y*H-TIME*vy+Math.sin(TIME+m.p)*8)%H+H)%H,x=xs+(k==='snow'||k==='bubble'?Math.sin(TIME*1.3+m.p)*10:0);
+ MOTES.forEach(m=>{const xs=((m.x*VW*1.5-camX*m.z*.6+TIME*(k==='rain'?-40:k==='snow'?18:k==='sand'?-260:k==='petal'?-40:k==='ash'?6:8)*m.z)%(VW+40)+VW+40)%(VW+40)-20;
+  const vy=k==='petal'?-(22+m.z*18):k==='sand'?-(6+m.z*10):k==='ash'?-(10+m.z*8):k==='snow'?-(26+m.z*30):k==='rain'?-(500+m.z*300):k==='bubble'?(30+m.z*30):(4+m.z*6);
+  const y=((m.y*H-TIME*vy+Math.sin(TIME+m.p)*8)%H+H)%H,x=xs+(k==='snow'||k==='bubble'||k==='ash'?Math.sin(TIME*1.3+m.p)*10:k==='petal'?Math.sin(TIME*1.1+m.p)*24:0);
   if(k==='rain'){ctx.strokeStyle=`rgba(${c},${.18+m.z*.15})`;ctx.lineWidth=m.z;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-4,y+14*m.z);ctx.stroke()}
   else if(k==='bubble'){ctx.strokeStyle=`rgba(${c},${.25+m.z*.2})`;ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,m.z*2.6,0,7);ctx.stroke()}
-  else if(k==='snow'){ctx.fillStyle=`rgba(${c},${.35+m.z*.35})`;ctx.beginPath();ctx.arc(x,y,m.z*1.7,0,7);ctx.fill()}
+  else if(k==='snow'){ctx.fillStyle=`rgba(${c},${.35+m.z*.35})`;ctx.beginPath();ctx.arc(x,y,m.z*(m.p>5?2.6:1.8),0,7);ctx.fill()}
+  else if(k==='petal'){ctx.save();ctx.translate(x,y);ctx.rotate(TIME*(1+m.z)+m.p);ctx.scale(1,Math.abs(Math.sin(TIME*2+m.p))*.8+.2);ctx.fillStyle=m.p>4.2?`rgba(150,190,90,${.5+m.z*.3})`:m.p>2.5?`rgba(255,200,220,${.55+m.z*.3})`:`rgba(255,160,190,${.55+m.z*.3})`;ctx.beginPath();ctx.ellipse(0,0,m.z*3.2,m.z*1.8,0,0,7);ctx.fill();ctx.restore()}
+  else if(k==="sand"){ctx.strokeStyle=`rgba(${c},${.22+m.z*.3})`;ctx.lineWidth=m.z*1.5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+10+m.z*16,y-1);ctx.stroke()}
+  else if(k==='ash'){const gl=m.p>4.5;ctx.fillStyle=gl?`rgba(255,${150+m.z*40|0},90,${.35+.3*Math.sin(TIME*3+m.p)**2})`:`rgba(${c},${.18+m.z*.2})`;ctx.fillRect(x,y,m.z*(gl?1.6:2),m.z*(gl?1.6:1.4))}
   else{ctx.fillStyle=`rgba(${c},${.12+m.z*.18})`;ctx.fillRect(x,y,m.z*1.6,m.z*1.6)}})}
 const PV={x:0,y:0,f:1,vx:0,vy:0,ground:true,sit:false,ph:0,inv:0,atk:-1,shot:0,carry:false,blink:3,scarf:[]};
 function drawPreview(){const c=$('pv');if(!c||$('ov').hidden)return;const w=c.clientWidth,h=c.clientHeight;if(!w)return;const d=Math.min(2,window.devicePixelRatio||1);if(c.width!==Math.round(w*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
